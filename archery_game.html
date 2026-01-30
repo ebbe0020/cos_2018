@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Archery Challenge</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: linear-gradient(180deg, #1a0533 0%, #2d1b69 30%, #4a2c8a 60%, #1a3a2a 75%, #0d1f15 100%);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #fff;
+  }
+  h1 {
+    margin-top: 8px;
+    font-size: 28px;
+    text-shadow: 0 0 20px #ff6600, 0 0 40px #ff3300;
+    letter-spacing: 3px;
+    color: #ffcc00;
+  }
+  #game-container {
+    position: relative;
+    width: 1000px;
+    height: 550px;
+    margin-top: 8px;
+    border: 3px solid #ffcc00;
+    border-radius: 12px;
+    overflow: hidden;
+    background: transparent;
+    box-shadow: 0 0 30px rgba(255, 204, 0, 0.3);
+  }
+  canvas { display: block; }
+  #controls {
+    display: flex;
+    gap: 30px;
+    margin-top: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 10px 20px;
+    border: 1px solid rgba(255,204,0,0.3);
+  }
+  .control-group label {
+    font-size: 14px;
+    color: #ffcc00;
+    margin-bottom: 4px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+  .control-group .value {
+    font-size: 22px;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 0 0 10px #ff6600;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 180px;
+    height: 8px;
+    border-radius: 4px;
+    outline: none;
+    margin-top: 4px;
+  }
+  #angle-slider {
+    background: linear-gradient(90deg, #00ccff, #ff6600);
+  }
+  #angle-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #ffcc00;
+    cursor: pointer;
+    box-shadow: 0 0 8px #ffcc00;
+  }
+  #power-slider {
+    background: linear-gradient(90deg, #00ff88, #ff0044);
+  }
+  #power-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #ff4444;
+    cursor: pointer;
+    box-shadow: 0 0 8px #ff4444;
+  }
+  #shoot-btn {
+    padding: 12px 40px;
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #1a0533;
+    background: linear-gradient(135deg, #ffcc00, #ff6600);
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 0 20px rgba(255,102,0,0.5);
+  }
+  #shoot-btn:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 30px rgba(255,102,0,0.8);
+  }
+  #shoot-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+  #scoreboard {
+    display: flex;
+    gap: 25px;
+    margin-top: 6px;
+    font-size: 16px;
+  }
+  .score-item {
+    background: rgba(255,255,255,0.08);
+    padding: 6px 18px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,204,0,0.3);
+  }
+  .score-item span {
+    color: #ffcc00;
+    font-weight: bold;
+  }
+  #message {
+    margin-top: 6px;
+    font-size: 20px;
+    font-weight: bold;
+    min-height: 28px;
+    text-shadow: 0 0 15px currentColor;
+    transition: color 0.3s;
+  }
+  #wind-indicator {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    font-size: 14px;
+    color: #88ccff;
+    background: rgba(0,0,0,0.4);
+    padding: 5px 12px;
+    border-radius: 10px;
+  }
+  #level-indicator {
+    position: absolute;
+    top: 10px;
+    left: 15px;
+    font-size: 14px;
+    color: #ffcc00;
+    background: rgba(0,0,0,0.4);
+    padding: 5px 12px;
+    border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+<h1>ARCHERY CHALLENGE</h1>
+<div id="game-container">
+  <canvas id="gameCanvas" width="1000" height="550"></canvas>
+  <div id="wind-indicator">Wind: 0 m/s</div>
+  <div id="level-indicator">Level 1</div>
+</div>
+<div id="controls">
+  <div class="control-group">
+    <label>ANGLE</label>
+    <input type="range" id="angle-slider" min="5" max="85" value="45">
+    <div class="value" id="angle-val">45&deg;</div>
+  </div>
+  <div class="control-group">
+    <label>POWER</label>
+    <input type="range" id="power-slider" min="10" max="100" value="50">
+    <div class="value" id="power-val">50%</div>
+  </div>
+  <button id="shoot-btn" onclick="shoot()">FIRE!</button>
+</div>
+<div id="scoreboard">
+  <div class="score-item">Score: <span id="score">0</span></div>
+  <div class="score-item">Arrows: <span id="arrows">10</span></div>
+  <div class="score-item">Hits: <span id="hits">0</span></div>
+  <div class="score-item">Streak: <span id="streak">0</span></div>
+  <div class="score-item">Best: <span id="best">0</span></div>
+</div>
+<div id="message" id="message"></div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+// Game state
+let score = 0;
+let arrows = 10;
+let hits = 0;
+let streak = 0;
+let bestStreak = 0;
+let level = 1;
+let wind = 0;
+let shooting = false;
+let arrow = null;
+let particles = [];
+let stars = [];
+let trailPoints = [];
+
+// Target
+let target = {
+  x: 700,
+  y: H - 80,
+  radius: 35,
+  speed: 1.2,
+  direction: 1,
+  minX: 500,
+  maxX: 920,
+  bobPhase: 0,
+  baseY: H - 80
+};
+
+// Archer position
+const archerX = 60;
+const archerY = H - 60;
+
+// Generate stars
+for (let i = 0; i < 80; i++) {
+  stars.push({
+    x: Math.random() * W,
+    y: Math.random() * H * 0.55,
+    size: Math.random() * 2.5 + 0.5,
+    twinkle: Math.random() * Math.PI * 2,
+    speed: Math.random() * 0.03 + 0.01
+  });
+}
+
+// Wind
+function setWind() {
+  wind = (Math.random() - 0.5) * level * 1.5;
+  const windEl = document.getElementById('wind-indicator');
+  const dir = wind > 0 ? '→' : wind < 0 ? '←' : '';
+  windEl.textContent = `Wind: ${dir} ${Math.abs(wind).toFixed(1)} m/s`;
+}
+setWind();
+
+// Level up
+function checkLevel() {
+  const newLevel = Math.floor(hits / 3) + 1;
+  if (newLevel > level) {
+    level = newLevel;
+    target.speed = 1.2 + level * 0.5;
+    target.radius = Math.max(18, 35 - level * 2);
+    document.getElementById('level-indicator').textContent = `Level ${level}`;
+    setWind();
+    showMessage(`LEVEL ${level}!`, '#00ffcc');
+  }
+}
+
+// Drawing functions
+function drawSky() {
+  // gradient is in body bg, canvas is transparent for sky
+  // draw ground
+  const grd = ctx.createLinearGradient(0, H - 120, 0, H);
+  grd.addColorStop(0, '#1a5c2a');
+  grd.addColorStop(0.4, '#145222');
+  grd.addColorStop(1, '#0d3518');
+  ctx.fillStyle = grd;
+  ctx.beginPath();
+  // rolling hills
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 5) {
+    const hillY = H - 60 + Math.sin(x * 0.008) * 15 + Math.sin(x * 0.02) * 5;
+    ctx.lineTo(x, hillY);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // grass tufts
+  ctx.strokeStyle = '#2d8a4e';
+  ctx.lineWidth = 1.5;
+  for (let x = 0; x < W; x += 12) {
+    const baseY = H - 58 + Math.sin(x * 0.008) * 15 + Math.sin(x * 0.02) * 5;
+    ctx.beginPath();
+    ctx.moveTo(x, baseY);
+    ctx.lineTo(x - 3, baseY - 8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, baseY);
+    ctx.lineTo(x + 3, baseY - 7);
+    ctx.stroke();
+  }
+}
+
+function drawStars() {
+  stars.forEach(s => {
+    s.twinkle += s.speed;
+    const alpha = 0.4 + 0.6 * Math.abs(Math.sin(s.twinkle));
+    ctx.fillStyle = `rgba(255, 255, 220, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function drawMoon() {
+  ctx.save();
+  ctx.fillStyle = '#fffde8';
+  ctx.shadowColor = '#fffde8';
+  ctx.shadowBlur = 40;
+  ctx.beginPath();
+  ctx.arc(850, 70, 30, 0, Math.PI * 2);
+  ctx.fill();
+  // crater details
+  ctx.fillStyle = 'rgba(200, 195, 160, 0.3)';
+  ctx.beginPath();
+  ctx.arc(840, 62, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(858, 75, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(845, 82, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawArcher() {
+  const angle = parseInt(document.getElementById('angle-slider').value);
+  const rad = angle * Math.PI / 180;
+
+  ctx.save();
+  ctx.translate(archerX, archerY);
+
+  // Body
+  ctx.fillStyle = '#cc5500';
+  ctx.fillRect(-6, -40, 12, 25);
+
+  // Head
+  ctx.fillStyle = '#ffcc99';
+  ctx.beginPath();
+  ctx.arc(0, -48, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Headband
+  ctx.fillStyle = '#ff3333';
+  ctx.fillRect(-10, -53, 20, 4);
+
+  // Hair
+  ctx.fillStyle = '#3a2010';
+  ctx.fillRect(-10, -58, 20, 6);
+
+  // Legs
+  ctx.strokeStyle = '#8B6914';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-3, -15);
+  ctx.lineTo(-8, 0);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(3, -15);
+  ctx.lineTo(8, 0);
+  ctx.stroke();
+
+  // Bow arm
+  ctx.save();
+  ctx.translate(4, -32);
+  ctx.rotate(-rad);
+
+  // Bow
+  ctx.strokeStyle = '#8B4513';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(20, 0, 22, -Math.PI * 0.45, Math.PI * 0.45);
+  ctx.stroke();
+
+  // Bowstring
+  ctx.strokeStyle = '#ddd';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const bx1 = 20 + 22 * Math.cos(-Math.PI * 0.45);
+  const by1 = 22 * Math.sin(-Math.PI * 0.45);
+  const bx2 = 20 + 22 * Math.cos(Math.PI * 0.45);
+  const by2 = 22 * Math.sin(Math.PI * 0.45);
+  ctx.moveTo(bx1, by1);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(bx2, by2);
+  ctx.stroke();
+
+  // Arrow on bow (if not shooting)
+  if (!shooting) {
+    ctx.strokeStyle = '#ffcc00';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-5, 0);
+    ctx.lineTo(40, 0);
+    ctx.stroke();
+    // Arrowhead
+    ctx.fillStyle = '#ff4444';
+    ctx.beginPath();
+    ctx.moveTo(40, 0);
+    ctx.lineTo(34, -4);
+    ctx.lineTo(34, 4);
+    ctx.closePath();
+    ctx.fill();
+    // Fletching
+    ctx.fillStyle = '#ff6600';
+    ctx.beginPath();
+    ctx.moveTo(-2, 0);
+    ctx.lineTo(-8, -5);
+    ctx.lineTo(-5, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-2, 0);
+    ctx.lineTo(-8, 5);
+    ctx.lineTo(-5, 0);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawTarget() {
+  const t = target;
+  ctx.save();
+  ctx.translate(t.x, t.y);
+
+  // Target pole
+  ctx.fillStyle = '#8B6914';
+  ctx.fillRect(-3, 0, 6, 30);
+
+  // Target rings
+  const colors = ['#ff0000', '#ff6600', '#ffcc00', '#00cc66', '#0088ff'];
+  const scores = [10, 8, 6, 4, 2];
+  for (let i = colors.length - 1; i >= 0; i--) {
+    const r = t.radius * ((i + 1) / colors.length);
+    ctx.fillStyle = colors[i];
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Bullseye dot
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(0, 0, t.radius * 0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Glow effect
+  ctx.shadowColor = '#ff6600';
+  ctx.shadowBlur = 15;
+  ctx.strokeStyle = 'rgba(255,102,0,0.4)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, t.radius + 3, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.restore();
+}
+
+function drawArrow() {
+  if (!arrow) return;
+
+  // Trail
+  ctx.strokeStyle = 'rgba(255, 200, 50, 0.3)';
+  ctx.lineWidth = 2;
+  if (trailPoints.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(trailPoints[0].x, trailPoints[0].y);
+    for (let i = 1; i < trailPoints.length; i++) {
+      ctx.lineTo(trailPoints[i].x, trailPoints[i].y);
+    }
+    ctx.stroke();
+  }
+
+  // Arrow
+  ctx.save();
+  ctx.translate(arrow.x, arrow.y);
+  const flyAngle = Math.atan2(arrow.vy, arrow.vx);
+  ctx.rotate(flyAngle);
+
+  // Shaft
+  ctx.strokeStyle = '#ffcc00';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-20, 0);
+  ctx.lineTo(15, 0);
+  ctx.stroke();
+
+  // Arrowhead
+  ctx.fillStyle = '#ff3333';
+  ctx.beginPath();
+  ctx.moveTo(18, 0);
+  ctx.lineTo(10, -4);
+  ctx.lineTo(10, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Fletching
+  ctx.fillStyle = '#ff6600';
+  ctx.beginPath();
+  ctx.moveTo(-17, 0);
+  ctx.lineTo(-24, -5);
+  ctx.lineTo(-20, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-17, 0);
+  ctx.lineTo(-24, 5);
+  ctx.lineTo(-20, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawParticles() {
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.1;
+    p.life -= p.decay;
+    const alpha = Math.max(0, p.life);
+    ctx.fillStyle = `rgba(${p.r}, ${p.g}, ${p.b}, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function spawnHitParticles(x, y, isGold) {
+  const count = isGold ? 50 : 25;
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 6 + 2;
+    particles.push({
+      x: x,
+      y: y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2,
+      size: Math.random() * 4 + 2,
+      life: 1,
+      decay: 0.015 + Math.random() * 0.01,
+      r: isGold ? 255 : Math.floor(Math.random() * 255),
+      g: isGold ? Math.floor(150 + Math.random() * 105) : Math.floor(Math.random() * 255),
+      b: isGold ? 0 : Math.floor(Math.random() * 255),
+    });
+  }
+}
+
+function spawnMissParticles(x, y) {
+  for (let i = 0; i < 10; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 3,
+      vy: -Math.random() * 3,
+      size: 2,
+      life: 1,
+      decay: 0.03,
+      r: 100, g: 80, b: 50
+    });
+  }
+}
+
+function drawPowerIndicator() {
+  const power = parseInt(document.getElementById('power-slider').value);
+  const barWidth = 6;
+  const barHeight = 100;
+  const x = 18;
+  const y = H - 130;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillRect(x - 1, y - 1, barWidth + 2, barHeight + 2);
+
+  const grd = ctx.createLinearGradient(0, y + barHeight, 0, y);
+  grd.addColorStop(0, '#00ff88');
+  grd.addColorStop(0.5, '#ffcc00');
+  grd.addColorStop(1, '#ff0044');
+  ctx.fillStyle = grd;
+  const fillH = (power / 100) * barHeight;
+  ctx.fillRect(x, y + barHeight - fillH, barWidth, fillH);
+
+  ctx.strokeStyle = '#ffcc00';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x - 1, y - 1, barWidth + 2, barHeight + 2);
+}
+
+function drawAimLine() {
+  if (shooting) return;
+  const angle = parseInt(document.getElementById('angle-slider').value);
+  const power = parseInt(document.getElementById('power-slider').value);
+  const rad = angle * Math.PI / 180;
+  const len = 30 + power * 0.5;
+
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(255, 204, 0, 0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(archerX + 4, archerY - 32);
+  ctx.lineTo(
+    archerX + 4 + Math.cos(rad) * len,
+    archerY - 32 - Math.sin(rad) * len
+  );
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawDistanceMarkers() {
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  for (let d = 200; d < W; d += 200) {
+    ctx.fillText(`${d}m`, d, H - 10);
+    ctx.fillRect(d - 0.5, H - 58, 1, 5);
+  }
+}
+
+// Shooting
+function shoot() {
+  if (shooting || arrows <= 0) return;
+  shooting = true;
+  trailPoints = [];
+  document.getElementById('shoot-btn').disabled = true;
+
+  const angle = parseInt(document.getElementById('angle-slider').value);
+  const power = parseInt(document.getElementById('power-slider').value);
+  const rad = angle * Math.PI / 180;
+  const v = power * 0.18;
+
+  arrow = {
+    x: archerX + 4 + Math.cos(rad) * 30,
+    y: archerY - 32 - Math.sin(rad) * 30,
+    vx: Math.cos(rad) * v,
+    vy: -Math.sin(rad) * v
+  };
+
+  arrows--;
+  document.getElementById('arrows').textContent = arrows;
+}
+
+function updateArrow() {
+  if (!arrow) return;
+
+  arrow.vy += 0.12; // gravity
+  arrow.vx += wind * 0.003; // wind
+  arrow.x += arrow.vx;
+  arrow.y += arrow.vy;
+
+  trailPoints.push({ x: arrow.x, y: arrow.y });
+  if (trailPoints.length > 60) trailPoints.shift();
+
+  // Check target collision
+  const dx = arrow.x - target.x;
+  const dy = arrow.y - target.y;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+
+  if (dist < target.radius) {
+    // Hit!
+    const ratio = dist / target.radius;
+    let points;
+    let msg;
+    if (ratio < 0.2) {
+      points = 10;
+      msg = 'BULLSEYE!';
+      spawnHitParticles(arrow.x, arrow.y, true);
+    } else if (ratio < 0.4) {
+      points = 8;
+      msg = 'EXCELLENT!';
+      spawnHitParticles(arrow.x, arrow.y, true);
+    } else if (ratio < 0.6) {
+      points = 6;
+      msg = 'GREAT SHOT!';
+      spawnHitParticles(arrow.x, arrow.y, false);
+    } else if (ratio < 0.8) {
+      points = 4;
+      msg = 'GOOD!';
+      spawnHitParticles(arrow.x, arrow.y, false);
+    } else {
+      points = 2;
+      msg = 'HIT!';
+      spawnHitParticles(arrow.x, arrow.y, false);
+    }
+
+    // Streak bonus
+    streak++;
+    if (streak > bestStreak) bestStreak = streak;
+    const streakBonus = Math.min(streak - 1, 5);
+    points += streakBonus;
+    if (streakBonus > 0) {
+      msg += ` +${streakBonus} streak bonus!`;
+    }
+
+    score += points;
+    hits++;
+    document.getElementById('score').textContent = score;
+    document.getElementById('hits').textContent = hits;
+    document.getElementById('streak').textContent = streak;
+    document.getElementById('best').textContent = bestStreak;
+    showMessage(`${msg} (+${points})`, '#00ff88');
+
+    checkLevel();
+    resetArrow();
+    return;
+  }
+
+  // Check ground collision
+  const groundY = H - 58 + Math.sin(arrow.x * 0.008) * 15;
+  if (arrow.y > groundY) {
+    spawnMissParticles(arrow.x, groundY);
+    streak = 0;
+    document.getElementById('streak').textContent = 0;
+    showMessage('MISS!', '#ff4444');
+    resetArrow();
+    return;
+  }
+
+  // Out of bounds
+  if (arrow.x > W + 50 || arrow.x < -50 || arrow.y > H + 50) {
+    streak = 0;
+    document.getElementById('streak').textContent = 0;
+    showMessage('OUT OF BOUNDS!', '#ff4444');
+    resetArrow();
+    return;
+  }
+}
+
+function resetArrow() {
+  arrow = null;
+  shooting = false;
+  document.getElementById('shoot-btn').disabled = false;
+  setWind();
+
+  if (arrows <= 0) {
+    setTimeout(() => {
+      showMessage(`GAME OVER! Final Score: ${score} | Hits: ${hits} | Best Streak: ${bestStreak}`, '#ffcc00');
+      document.getElementById('shoot-btn').textContent = 'PLAY AGAIN';
+      document.getElementById('shoot-btn').onclick = resetGame;
+      document.getElementById('shoot-btn').disabled = false;
+    }, 800);
+  }
+}
+
+function resetGame() {
+  score = 0; arrows = 10; hits = 0; streak = 0; bestStreak = 0; level = 1;
+  target.speed = 1.2; target.radius = 35;
+  document.getElementById('score').textContent = 0;
+  document.getElementById('arrows').textContent = 10;
+  document.getElementById('hits').textContent = 0;
+  document.getElementById('streak').textContent = 0;
+  document.getElementById('best').textContent = 0;
+  document.getElementById('level-indicator').textContent = 'Level 1';
+  document.getElementById('shoot-btn').textContent = 'FIRE!';
+  document.getElementById('shoot-btn').onclick = shoot;
+  showMessage('New game! Good luck!', '#00ffcc');
+  setWind();
+}
+
+function updateTarget() {
+  target.x += target.speed * target.direction;
+  if (target.x > target.maxX || target.x < target.minX) {
+    target.direction *= -1;
+  }
+  // bobbing
+  target.bobPhase += 0.03;
+  target.y = target.baseY + Math.sin(target.bobPhase) * 8;
+}
+
+function showMessage(text, color) {
+  const el = document.getElementById('message');
+  el.textContent = text;
+  el.style.color = color || '#fff';
+}
+
+// Sliders
+document.getElementById('angle-slider').addEventListener('input', function() {
+  document.getElementById('angle-val').innerHTML = this.value + '&deg;';
+});
+document.getElementById('power-slider').addEventListener('input', function() {
+  document.getElementById('power-val').textContent = this.value + '%';
+});
+
+// Keyboard shortcut
+document.addEventListener('keydown', function(e) {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    shoot();
+  }
+  if (e.code === 'ArrowUp') {
+    const s = document.getElementById('angle-slider');
+    s.value = Math.min(85, parseInt(s.value) + 1);
+    s.dispatchEvent(new Event('input'));
+  }
+  if (e.code === 'ArrowDown') {
+    const s = document.getElementById('angle-slider');
+    s.value = Math.max(5, parseInt(s.value) - 1);
+    s.dispatchEvent(new Event('input'));
+  }
+  if (e.code === 'ArrowRight') {
+    const s = document.getElementById('power-slider');
+    s.value = Math.min(100, parseInt(s.value) + 2);
+    s.dispatchEvent(new Event('input'));
+  }
+  if (e.code === 'ArrowLeft') {
+    const s = document.getElementById('power-slider');
+    s.value = Math.max(10, parseInt(s.value) - 2);
+    s.dispatchEvent(new Event('input'));
+  }
+});
+
+// Main loop
+function gameLoop() {
+  ctx.clearRect(0, 0, W, H);
+
+  drawStars();
+  drawMoon();
+  drawSky();
+  drawDistanceMarkers();
+  drawTarget();
+  drawAimLine();
+  drawPowerIndicator();
+  drawArcher();
+  drawArrow();
+  drawParticles();
+
+  updateTarget();
+  updateArrow();
+
+  requestAnimationFrame(gameLoop);
+}
+
+showMessage('Adjust angle & power, then FIRE! (or use arrow keys + space)', '#00ffcc');
+gameLoop();
+</script>
+</body>
+</html>
